@@ -9,7 +9,6 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parent
 
 
-@st.cache_data
 def load_data():
     data_path = ROOT / "screen_data.json"
     if data_path.exists():
