@@ -197,10 +197,42 @@ st.markdown(
     }
     .hero p { margin:10px 0 0; color:var(--muted); }
     .language-control {
-      padding:8px 10px;
+      display:flex;
+      justify-content:flex-end;
+      padding:0;
+    }
+    .language-control [data-testid="stHorizontalBlock"] {
+      width:136px;
+      max-width:136px;
+      gap:4px;
+      flex-wrap:nowrap;
+    }
+    .language-control [data-testid="stButton"] {
+      width:auto;
+    }
+    .language-control .stButton > button {
+      height:32px;
+      min-height:32px;
+      width:64px;
+      min-width:64px;
+      padding:0 8px;
       border:1px solid var(--line);
-      border-radius:12px;
-      background:rgba(255,255,255,.78);
+      border-radius:999px;
+      background:rgba(255,255,255,.82);
+      color:var(--muted);
+      font-size:12px;
+      font-weight:700;
+    }
+    .language-control .stButton > button[kind="primary"] {
+      border-color:rgba(115,87,217,.22);
+      background:rgba(115,87,217,.10);
+      color:var(--purple-dark);
+    }
+    .language-control .stButton > button:hover {
+      border-color:rgba(115,87,217,.35);
+      background:rgba(115,87,217,.12);
+      color:var(--purple-dark);
+      transform:none;
     }
     .language-control [data-testid="stRadio"] > div {
       flex-direction:row;
@@ -328,14 +360,14 @@ with hero_right:
     st.markdown('<div class="language-control">', unsafe_allow_html=True)
     language_buttons = st.columns(2)
     if language_buttons[0].button(
-        "中文",
+        "中",
         key="language_zh",
         use_container_width=True,
         type="primary" if st.session_state.language == "zh" else "secondary",
     ):
         st.session_state.language = "zh"
     if language_buttons[1].button(
-        "English",
+        "EN",
         key="language_en",
         use_container_width=True,
         type="primary" if st.session_state.language == "en" else "secondary",
