@@ -10,11 +10,10 @@ ROOT = Path(__file__).resolve().parent
 
 @st.cache_data
 def load_data():
-    source = (ROOT / "data.js").read_text(encoding="utf-8")
-    match = re.match(r"\s*const\s+SCREEN_DATA\s*=\s*(\[.*\])\s*;?\s*$", source, re.DOTALL)
-    if not match:
-        raise RuntimeError("无法读取 data.js 中的 SCREEN_DATA")
-    return json.loads(match.group(1))
+    data_path = ROOT / "screen_data.json"
+    if data_path.exists():
+        return json.loads(data_path.read_text(encoding="utf-8"))
+    raise RuntimeError("未找到 screen_data.json，请先转换原始数据文件")
 
 
 def number_value(value):
