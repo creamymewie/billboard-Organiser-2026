@@ -1,5 +1,6 @@
 import json
 import re
+import html
 from pathlib import Path
 
 import streamlit as st
@@ -88,23 +89,175 @@ def requirements(item):
 
 
 st.set_page_config(page_title="大屏解锁分析器", layout="wide")
-st.title("大屏解锁分析器")
-st.caption("输入城市与已有数据，快速筛选适合上屏的商场大屏。")
+st.markdown(
+    """
+    <style>
+    :root {
+      --ink:#17151f;
+      --muted:#777283;
+      --line:#e8e5ef;
+      --purple:#7357d9;
+      --purple-dark:#5d43bc;
+      --green:#2c9d78;
+      --green-soft:#eaf7f1;
+    }
+    [data-testid="stAppViewContainer"] {
+      background:
+        radial-gradient(circle at 85% 5%, rgba(115,87,217,.10), transparent 24rem),
+        linear-gradient(180deg,#faf9fd 0,#f4f2f8 100%);
+    }
+    [data-testid="stHeader"] { background:transparent; }
+    [data-testid="stToolbar"] { right:0; }
+    .block-container {
+      max-width:1180px !important;
+      padding:42px 20px 64px !important;
+    }
+    .hero {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom:24px;
+    }
+    .hero h1 {
+      margin:0;
+      font-size:46px;
+      line-height:1.1;
+      letter-spacing:-.04em;
+      color:var(--ink);
+    }
+    .hero p { margin:10px 0 0; color:var(--muted); }
+    .filter-shell {
+      padding:20px;
+      border:1px solid rgba(232,229,239,.85);
+      border-radius:18px;
+      background:rgba(255,255,255,.92);
+      box-shadow:0 14px 34px rgba(58,48,91,.08);
+      margin-bottom:18px;
+    }
+    [data-testid="stWidgetLabel"] {
+      color:#625d6d;
+      font-size:12px;
+      font-weight:800;
+    }
+    div[data-baseweb="select"] > div,
+    [data-testid="stTextInput"] input,
+    [data-testid="stNumberInput"] input {
+      border-radius:10px !important;
+    }
+    .stButton > button {
+      height:50px;
+      width:100%;
+      border:0;
+      border-radius:11px;
+      background:var(--purple);
+      color:#fff;
+      font-weight:800;
+    }
+    .stButton > button:hover {
+      background:var(--purple-dark);
+      border:0;
+      color:#fff;
+    }
+    .summary-card {
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:12px;
+      margin:18px 0 34px;
+    }
+    .summary-item {
+      display:flex;
+      align-items:baseline;
+      justify-content:space-between;
+      min-height:76px;
+      padding:16px 18px;
+      border:1px solid var(--line);
+      border-radius:14px;
+      background:rgba(255,255,255,.72);
+    }
+    .summary-item span { color:var(--muted); font-size:13px; }
+    .summary-item strong { font-size:24px; }
+    .result-grid {
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:14px;
+    }
+    .screen-card {
+      position:relative;
+      overflow:hidden;
+      border:1px solid var(--line);
+      border-radius:16px;
+      background:#fff;
+      padding:20px;
+      box-shadow:0 8px 22px rgba(58,48,91,.05);
+    }
+    .screen-card.unlocked { border-left:4px solid var(--green); }
+    .location { color:var(--purple); font-size:12px; font-weight:800; margin-bottom:6px; }
+    .screen-card h3 { margin:0; font-size:18px; line-height:1.35; color:var(--ink); }
+    .badge {
+      float:right;
+      border-radius:999px;
+      background:var(--green-soft);
+      color:var(--green);
+      padding:7px 10px;
+      font-size:12px;
+      font-weight:800;
+    }
+    .tags { display:flex; flex-wrap:wrap; gap:7px; margin:14px 0; }
+    .tag {
+      border-radius:7px;
+      background:#f5f3f8;
+      color:#686274;
+      padding:6px 8px;
+      font-size:12px;
+    }
+    .tag.good { background:var(--green-soft); color:var(--green); }
+    .details {
+      padding-top:14px;
+      border-top:1px solid var(--line);
+      color:#5f5a69;
+      font-size:13px;
+      line-height:1.65;
+      white-space:pre-line;
+    }
+    @media (max-width:980px) {
+      .result-grid { grid-template-columns:1fr; }
+    }
+    @media (max-width:650px) {
+      .block-container { width:100% !important; padding:24px 12px 64px !important; }
+      .hero h1 { font-size:30px; }
+      .summary-card { grid-template-columns:1fr; }
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+st.markdown(
+    """
+    <div class="hero">
+      <div><h1>大屏解锁分析器</h1><p>输入城市与已有数据，快速筛选适合上屏的商场大屏。</p></div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 data = load_data()
 cities = sorted({normalize_city(item) for item in data if normalize_city(item)}, key=lambda value: value)
 
-with st.container(border=True):
-    city = st.selectbox("城市", [""] + cities, format_func=lambda value: value or "不限城市")
-    mall_keyword = st.text_input("商场名称", placeholder="直接搜索商场，例如：万达、合生汇")
-    platform = st.selectbox("平台", ["", "小红书", "抖音", "双平台"], format_func=lambda value: value or "不限平台")
+st.markdown('<div class="filter-shell">', unsafe_allow_html=True)
+row1 = st.columns([2, 2, 1, 1, 1, 1])
+city = row1[0].selectbox("城市", [""] + cities, format_func=lambda value: value or "不限城市")
+mall_keyword = row1[1].text_input("商场名称", placeholder="直接搜索商场，例如：万达、合生汇")
+platform = row1[2].selectbox("平台", ["", "小红书", "抖音", "双平台"], format_func=lambda value: value or "不限平台")
+follow = row1[3].number_input("关注数据", min_value=0, step=50)
+like = row1[4].number_input("点赞数据", min_value=0, step=50)
+collect = row1[5].number_input("收藏数据", min_value=0, step=50)
 
-    column1, column2, column3, column4 = st.columns(4)
-    follow = column1.number_input("关注数据", min_value=0, step=50)
-    like = column2.number_input("点赞数据", min_value=0, step=50)
-    collect = column3.number_input("收藏数据", min_value=0, step=50)
-    comment = column4.number_input("评论数据", min_value=0, step=50)
-    requested_days = st.number_input("需要上屏天数", min_value=0, max_value=30, step=1)
+row2 = st.columns([1, 1, 1, 1, 1, 2])
+comment = row2[0].number_input("评论数据", min_value=0, step=50)
+requested_days = row2[1].number_input("需要上屏天数", min_value=0, max_value=30, step=1)
+analyze = row2[-1].button("分析适合的大屏")
+st.markdown("</div>", unsafe_allow_html=True)
 
 available = {"关注": follow, "点赞": like, "收藏": collect, "评论": comment}
 results = []
@@ -135,35 +288,57 @@ for item in data:
 results.sort(key=lambda result: (not result[0], result[1].get("mall", "")))
 unlock_count = sum(unlocked for unlocked, _, _ in results)
 
-metric1, metric2, metric3 = st.columns(3)
-metric1.metric("候选大屏", len(results))
-metric2.metric("数据可解锁", unlock_count)
-metric3.metric("当前筛选城市", city or "全部城市")
-
-st.subheader("推荐结果")
+st.markdown(
+    f"""
+    <div class="summary-card">
+      <div class="summary-item"><span>候选大屏</span><strong>{len(results)}</strong></div>
+      <div class="summary-item"><span>数据可解锁</span><strong>{unlock_count}</strong></div>
+      <div class="summary-item"><span>当前筛选城市</span><strong>{html.escape(city or "全部城市")}</strong></div>
+    </div>
+    <div class="hero" style="margin-bottom:14px"><h2 style="margin:0;font-size:20px">推荐结果</h2></div>
+    """,
+    unsafe_allow_html=True,
+)
 if not results:
     st.info("没有找到符合筛选条件的大屏，请减少城市或平台限制。")
 else:
+    cards = []
     for unlocked, item, unmet in results:
-        location = " · ".join(filter(None, (item.get("province"), item.get("city"))))
-        with st.container(border=True):
-            title = item.get("mall", "")
-            if unlocked:
-                st.success(f"**{title}** · 数据可解锁")
-            else:
-                st.markdown(f"**{title}**")
-            st.caption(location)
+        location = html.escape(" · ".join(filter(None, (item.get("province"), item.get("city")))))
+        title = html.escape(str(item.get("mall", "")))
+        badge = '<span class="badge">数据可解锁</span>' if unlocked else ""
 
-            required = requirements(item)
-            tags = [f"{label} {value}+ " for label, value in required.items() if value > 0]
-            if not tags:
-                tags = ["需查看解锁说明"]
-            screen_count = item.get("screenCount")
-            tags.append(f"开放大屏 {screen_count}块" if screen_count else "大屏数量待确认")
-            if number_value(item.get("days")):
-                tags.append(f"可上屏{number_value(item.get('days'))}天")
-            st.write("  ·  ".join(tags))
-            if item.get("screen"):
-                st.write(f"**大屏信息：** {item['screen']}")
-            if unmet:
-                st.caption("，".join(unmet))
+        required = requirements(item)
+        tags = []
+        for label, value in required.items():
+            if value > 0:
+                enough = available[label] >= value
+                tags.append(f'<span class="tag {"good" if enough else ""}">{label} {value}+ </span>')
+        if not tags:
+            tags.append('<span class="tag">需查看解锁说明</span>')
+
+        screen_count = item.get("screenCount")
+        tags.append(
+            f'<span class="tag">{html.escape("开放大屏 " + str(screen_count) + "块" if screen_count else "大屏数量待确认")}</span>'
+        )
+        days = number_value(item.get("days"))
+        if days:
+            tags.append(f'<span class="tag">可上屏{days}天</span>')
+
+        screen = html.escape(str(item.get("screen") or ""), quote=True)
+        detail = f'<div class="details"><strong>大屏信息：</strong>{screen}</div>' if screen else ""
+        cards.append(
+            f"""
+            <article class="screen-card {"unlocked" if unlocked else ""}">
+              {badge}
+              <div class="location">{location}</div>
+              <h3>{title}</h3>
+              <div class="tags">{''.join(tags)}</div>
+              {detail}
+            </article>
+            """
+        )
+
+    for offset in range(0, len(cards), 2):
+        pair = "".join(cards[offset : offset + 2])
+        st.html(f'<div class="result-grid">{pair}</div>')
