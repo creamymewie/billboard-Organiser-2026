@@ -87,7 +87,78 @@ def requirements(item):
     return {labels[key]: number_value(item.get(key)) for key in labels}
 
 
-st.set_page_config(page_title="大屏解锁分析器", layout="wide")
+TRANSLATIONS = {
+    "zh": {
+        "title": "大屏解锁分析器",
+        "subtitle": "输入城市与已有数据，快速筛选适合上屏的商场大屏。",
+        "city": "城市",
+        "all_cities": "不限城市",
+        "mall": "商场名称",
+        "mall_placeholder": "直接搜索商场，例如：万达、合生汇",
+        "platform": "平台",
+        "all_platforms": "不限平台",
+        "follow": "关注数据",
+        "like": "点赞数据",
+        "collect": "收藏数据",
+        "comment": "评论数据",
+        "days": "需要上屏天数",
+        "analyze": "分析适合的大屏",
+        "candidate": "候选大屏",
+        "unlock": "数据可解锁",
+        "current_city": "当前筛选城市",
+        "all": "全部城市",
+        "recommend": "推荐结果",
+        "empty": "没有找到符合筛选条件的大屏，请减少城市或平台限制。",
+        "need_check": "需查看解锁说明",
+        "need_unlock": "需核对解锁数据",
+        "screen_count": "大屏数量待确认",
+        "open_screens": "开放大屏",
+        "blocks": "块",
+        "days_label": "可上屏",
+        "days_unit": "天",
+        "screen_info": "大屏信息：",
+        "difference": "差",
+        "xiaohongshu": "小红书",
+        "douyin": "抖音",
+        "dual": "双平台",
+    },
+    "en": {
+        "title": "Digital Billboard Finder",
+        "subtitle": "Enter a city and available metrics to find suitable mall billboards.",
+        "city": "City",
+        "all_cities": "All cities",
+        "mall": "Mall name",
+        "mall_placeholder": "Search a mall, for example Wanda or Joy City",
+        "platform": "Platform",
+        "all_platforms": "All platforms",
+        "follow": "Followers",
+        "like": "Likes",
+        "collect": "Saves",
+        "comment": "Comments",
+        "days": "Required display days",
+        "analyze": "Find suitable billboards",
+        "candidate": "Candidates",
+        "unlock": "Unlockable",
+        "current_city": "Selected city",
+        "all": "All cities",
+        "recommend": "Recommended results",
+        "empty": "No billboards match the filters. Please reduce the city or platform restrictions.",
+        "need_check": "Unlock details required",
+        "need_unlock": "Unlock data needs review",
+        "screen_count": "Screen count to be confirmed",
+        "open_screens": "Screens",
+        "blocks": "",
+        "days_label": "Display for",
+        "days_unit": " days",
+        "screen_info": "Screen details:",
+        "difference": "short by",
+        "xiaohongshu": "Xiaohongshu",
+        "douyin": "Douyin",
+        "dual": "Dual platforms",
+    },
+}
+
+st.set_page_config(page_title="大屏解锁分析器 / Digital Billboard Finder", layout="wide")
 st.markdown(
     """
     <style>
@@ -125,6 +196,16 @@ st.markdown(
       color:var(--ink);
     }
     .hero p { margin:10px 0 0; color:var(--muted); }
+    .language-control {
+      padding:8px 10px;
+      border:1px solid var(--line);
+      border-radius:12px;
+      background:rgba(255,255,255,.78);
+    }
+    .language-control [data-testid="stRadio"] > div {
+      flex-direction:row;
+      gap:10px;
+    }
     .filter-shell {
       padding:20px;
       border:1px solid rgba(232,229,239,.85);
@@ -231,31 +312,67 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.markdown(
-    """
-    <div class="hero">
-      <div><h1>大屏解锁分析器</h1><p>输入城市与已有数据，快速筛选适合上屏的商场大屏。</p></div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+if "language" not in st.session_state:
+    st.session_state.language = "zh"
+
+hero_left, hero_right = st.columns([5, 1.25])
+if hero_left:
+    language = st.session_state.language
+    text = TRANSLATIONS[language]
+    hero_left.markdown(
+        f'<div class="hero"><div><h1>{text["title"]}</h1><p>{text["subtitle"]}</p></div></div>',
+        unsafe_allow_html=True,
+    )
+
+with hero_right:
+    st.markdown('<div class="language-control">', unsafe_allow_html=True)
+    language_buttons = st.columns(2)
+    if language_buttons[0].button(
+        "中文",
+        key="language_zh",
+        use_container_width=True,
+        type="primary" if st.session_state.language == "zh" else "secondary",
+    ):
+        st.session_state.language = "zh"
+    if language_buttons[1].button(
+        "English",
+        key="language_en",
+        use_container_width=True,
+        type="primary" if st.session_state.language == "en" else "secondary",
+    ):
+        st.session_state.language = "en"
+    st.markdown("</div>", unsafe_allow_html=True)
+language = st.session_state.language
+text = TRANSLATIONS[language]
 
 data = load_data()
 cities = sorted({normalize_city(item) for item in data if normalize_city(item)}, key=lambda value: value)
 
 st.markdown('<div class="filter-shell">', unsafe_allow_html=True)
 row1 = st.columns([2, 2, 1, 1, 1, 1])
-city = row1[0].selectbox("城市", [""] + cities, format_func=lambda value: value or "不限城市")
-mall_keyword = row1[1].text_input("商场名称", placeholder="直接搜索商场，例如：万达、合生汇")
-platform = row1[2].selectbox("平台", ["", "小红书", "抖音", "双平台"], format_func=lambda value: value or "不限平台")
-follow = row1[3].number_input("关注数据", min_value=0, step=50)
-like = row1[4].number_input("点赞数据", min_value=0, step=50)
-collect = row1[5].number_input("收藏数据", min_value=0, step=50)
+city = row1[0].selectbox(text["city"], [""] + cities, format_func=lambda value: value or text["all_cities"])
+mall_keyword = row1[1].text_input(text["mall"], placeholder=text["mall_placeholder"])
+
+platform_options = ["", "小红书", "抖音", "双平台"]
+platform_labels = {
+    "": text["all_platforms"],
+    "小红书": text["xiaohongshu"],
+    "抖音": text["douyin"],
+    "双平台": text["dual"],
+}
+platform = row1[2].selectbox(
+    text["platform"],
+    platform_options,
+    format_func=lambda value: platform_labels[value],
+)
+follow = row1[3].number_input(text["follow"], min_value=0, step=50)
+like = row1[4].number_input(text["like"], min_value=0, step=50)
+collect = row1[5].number_input(text["collect"], min_value=0, step=50)
 
 row2 = st.columns([1, 1, 1, 1, 1, 2])
-comment = row2[0].number_input("评论数据", min_value=0, step=50)
-requested_days = row2[1].number_input("需要上屏天数", min_value=0, max_value=30, step=1)
-analyze = row2[-1].button("分析适合的大屏")
+comment = row2[0].number_input(text["comment"], min_value=0, step=50)
+requested_days = row2[1].number_input(text["days"], min_value=0, max_value=30, step=1)
+analyze = row2[-1].button(text["analyze"])
 st.markdown("</div>", unsafe_allow_html=True)
 
 available = {"关注": follow, "点赞": like, "收藏": collect, "评论": comment}
@@ -271,12 +388,13 @@ for item in data:
 
     required = requirements(item)
     unmet = [
-        f"{label}差{value - available[label]}"
+        f"{text['difference']} {label} {value - available[label]}" if language == "en"
+        else f"{label}差{value - available[label]}"
         for label, value in required.items()
         if value > 0 and available[label] < value
     ]
     if not any(required.values()):
-        unmet.append("需核对解锁数据")
+        unmet.append(text["need_unlock"])
 
     days = number_value(item.get("days"))
     if requested_days and days < requested_days:
@@ -290,42 +408,53 @@ unlock_count = sum(unlocked for unlocked, _, _ in results)
 st.markdown(
     f"""
     <div class="summary-card">
-      <div class="summary-item"><span>候选大屏</span><strong>{len(results)}</strong></div>
-      <div class="summary-item"><span>数据可解锁</span><strong>{unlock_count}</strong></div>
-      <div class="summary-item"><span>当前筛选城市</span><strong>{html.escape(city or "全部城市")}</strong></div>
+      <div class="summary-item"><span>{text["candidate"]}</span><strong>{len(results)}</strong></div>
+      <div class="summary-item"><span>{text["unlock"]}</span><strong>{unlock_count}</strong></div>
+      <div class="summary-item"><span>{text["current_city"]}</span><strong>{html.escape(city or text["all"])}</strong></div>
     </div>
-    <div class="hero" style="margin-bottom:14px"><h2 style="margin:0;font-size:20px">推荐结果</h2></div>
+    <div class="hero" style="margin-bottom:14px"><h2 style="margin:0;font-size:20px">{text["recommend"]}</h2></div>
     """,
     unsafe_allow_html=True,
 )
 if not results:
-    st.info("没有找到符合筛选条件的大屏，请减少城市或平台限制。")
+    st.info(text["empty"])
 else:
     cards = []
     for unlocked, item, unmet in results:
         location = html.escape(" · ".join(filter(None, (item.get("province"), item.get("city")))))
         title = html.escape(str(item.get("mall", "")))
-        badge = '<span class="badge">数据可解锁</span>' if unlocked else ""
+        badge = f'<span class="badge">{text["unlock"]}</span>' if unlocked else ""
 
         required = requirements(item)
         tags = []
+        metric_labels = (
+            {"关注": "Followers", "点赞": "Likes", "收藏": "Saves", "评论": "Comments"}
+            if language == "en"
+            else {"关注": "关注", "点赞": "点赞", "收藏": "收藏", "评论": "评论"}
+        )
         for label, value in required.items():
             if value > 0:
                 enough = available[label] >= value
-                tags.append(f'<span class="tag {"good" if enough else ""}">{label} {value}+ </span>')
+                display_label = metric_labels[label]
+                tags.append(f'<span class="tag {"good" if enough else ""}">{display_label} {value}+ </span>')
         if not tags:
-            tags.append('<span class="tag">需查看解锁说明</span>')
+            tags.append(f'<span class="tag">{text["need_check"]}</span>')
 
         screen_count = item.get("screenCount")
+        count_text = (
+            f'{text["open_screens"]} {screen_count}{text["blocks"]}'
+            if screen_count
+            else text["screen_count"]
+        )
         tags.append(
-            f'<span class="tag">{html.escape("开放大屏 " + str(screen_count) + "块" if screen_count else "大屏数量待确认")}</span>'
+            f'<span class="tag">{html.escape(count_text)}</span>'
         )
         days = number_value(item.get("days"))
         if days:
-            tags.append(f'<span class="tag">可上屏{days}天</span>')
+            tags.append(f'<span class="tag">{text["days_label"]} {days}{text["days_unit"]}</span>')
 
         screen = html.escape(str(item.get("screen") or ""), quote=True)
-        detail = f'<div class="details"><strong>大屏信息：</strong>{screen}</div>' if screen else ""
+        detail = f'<div class="details"><strong>{text["screen_info"]}</strong>{screen}</div>' if screen else ""
         cards.append(
             f"""
             <article class="screen-card {"unlocked" if unlocked else ""}">
