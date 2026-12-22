@@ -103,6 +103,7 @@ def priority_key(item, available, mall_keyword, requested_days):
             metric_gap += gap
 
     unlocked = unmet_count == 0 and any(required.values())
+    needs_unlock_details = not any(required.values())
     mall_name = re.sub(r"\s+", "", str(item.get("mall") or "")).lower()
     keyword = re.sub(r"\s+", "", str(mall_keyword or "")).lower()
     exact_mall = 1 if keyword and mall_name == keyword else 0
@@ -112,6 +113,7 @@ def priority_key(item, available, mall_keyword, requested_days):
     has_screen_info = 1 if str(item.get("screen") or "").strip() else 0
 
     return (
+        1 if needs_unlock_details else 0,
         0 if unlocked else 1,
         unmet_count,
         metric_gap,
