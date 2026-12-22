@@ -67,6 +67,12 @@ def matches_city(item, city):
     return normalized == needle or needle in haystack
 
 
+def matches_province(item, province):
+    if not province:
+        return True
+    return str(item.get("province") or "") == province
+
+
 def matches_mall(item, keyword):
     if not keyword:
         return True
@@ -176,6 +182,8 @@ TRANSLATIONS = {
     "zh": {
         "title": "大屏解锁分析器",
         "subtitle": "输入城市与已有数据，快速筛选适合上屏的商场大屏。",
+        "province": "省份",
+        "all_provinces": "不限省份",
         "city": "城市",
         "all_cities": "不限城市",
         "mall": "商场名称",
@@ -210,6 +218,8 @@ TRANSLATIONS = {
     "en": {
         "title": "Digital Billboard Finder",
         "subtitle": "Enter a city and available metrics to find suitable mall billboards.",
+        "province": "Province",
+        "all_provinces": "All provinces",
         "city": "City",
         "all_cities": "All cities",
         "mall": "Mall name",
@@ -463,15 +473,34 @@ language = st.session_state.language
 text = TRANSLATIONS[language]
 
 data = load_data()
-cities = sorted({normalize_city(item) for item in data if normalize_city(item)}, key=lambda value: value)
+provinces = sorted({str(item.get("province") or "") for item in data if item.get("province")}, key=lambda value: value)
+if language == "en":
+    provinces = sorted(provinces, key=english_location_name)
+
+st.markdown('<div class="filter-shell">', unsafe_allow_html=True)
+row1 = st.columns([1.6, 1.6, 1.6, 1, 1, 1, 1])
+province = row1[0].selectbox(
+    text["province"],
+    [""] + provinces,
+    key="province_filter",
+    on_change=lambda: st.session_state.update(city_filter=""),
+    format_func=lambda value: (
+        text["all_provinces"]
+        if not value
+        else f"{english_location_name(value)} ({value})" if language == "en"
+        else value
+    ),
+)
+
+province_data = [item for item in data if matches_province(item, province)]
+cities = sorted({normalize_city(item) for item in province_data if normalize_city(item)}, key=lambda value: value)
 if language == "en":
     cities = sorted(cities, key=english_location_name)
 
-st.markdown('<div class="filter-shell">', unsafe_allow_html=True)
-row1 = st.columns([2, 2, 1, 1, 1, 1])
-city = row1[0].selectbox(
+city = row1[1].selectbox(
     text["city"],
     [""] + cities,
+    key="city_filter",
     format_func=lambda value: (
         text["all_cities"]
         if not value
@@ -479,7 +508,7 @@ city = row1[0].selectbox(
         else value
     ),
 )
-mall_keyword = row1[1].text_input(text["mall"], placeholder=text["mall_placeholder"])
+mall_keyword = row1[2].text_input(text["mall"], placeholder=text["mall_placeholder"])
 
 platform_options = ["", "小红书", "抖音", "双平台"]
 platform_labels = {
@@ -488,14 +517,14 @@ platform_labels = {
     "抖音": text["douyin"],
     "双平台": text["dual"],
 }
-platform = row1[2].selectbox(
+platform = row1[3].selectbox(
     text["platform"],
     platform_options,
     format_func=lambda value: platform_labels[value],
 )
-follow = row1[3].number_input(text["follow"], min_value=0, step=50)
-like = row1[4].number_input(text["like"], min_value=0, step=50)
-collect = row1[5].number_input(text["collect"], min_value=0, step=50)
+follow = row1[4].number_input(text["follow"], min_value=0, step=50)
+like = row1[5].number_input(text["like"], min_value=0, step=50)
+collect = row1[6].number_input(text["collect"], min_value=0, step=50)
 
 row2 = st.columns([1, 1, 1, 1, 1, 2])
 comment = row2[0].number_input(text["comment"], min_value=0, step=50)
@@ -507,6 +536,8 @@ available = {"关注": follow, "点赞": like, "收藏": collect, "评论": comm
 results = []
 
 for item in data:
+    if not matches_province(item, province):
+        continue
     if not matches_city(item, city):
         continue
     if not matches_mall(item, mall_keyword):
