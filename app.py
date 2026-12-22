@@ -20,9 +20,54 @@ def load_data():
     raise RuntimeError("未找到 screen_data.json，请先转换原始数据文件")
 
 
+UNKNOWN_VALUE_MARKERS = {"", "--", "-", "暂无", "待确认", "未知", "n/a", "na"}
+NO_REQUIREMENT_MARKERS = {"0", "无", "无需", "不需要", "不用", "免费", "无要求"}
+
+
 def number_value(value):
-    number = re.sub(r"[^0-9]", "", str(value or ""))
-    return int(number) if number else 0
+    if value is None:
+        return None
+
+    text = str(value).strip().lower()
+    if text in UNKNOWN_VALUE_MARKERS:
+        return None
+    if (
+        text in NO_REQUIREMENT_MARKERS
+        or text.startswith("无需")
+        or text.startswith("不需要")
+        or text.startswith("不用")
+    ):
+        return 0
+
+    compact = text.replace(" ", "").replace(",", "")
+    compact = compact.replace("万", "万").replace("千", "千")
+
+    range_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:万|千)?\s*(?:-|~|～|至|到)\s*(\d+(?:\.\d+)?)\s*(万|千)?", compact)
+    if range_match:
+        lower = float(range_match.group(1))
+        unit = range_match.group(3)
+        if unit == "万":
+            lower *= 10000
+        elif unit == "千":
+            lower *= 1000
+        elif "万" in compact:
+            lower *= 10000
+        elif "千" in compact:
+            lower *= 1000
+        return int(lower)
+
+    unit_match = re.search(r"(\d+(?:\.\d+)?)\s*(万|千)", compact)
+    if unit_match:
+        number = float(unit_match.group(1))
+        number *= 10000 if unit_match.group(2) == "万" else 1000
+        return int(number)
+
+    numbers = re.findall(r"\d+(?:\.\d+)?", compact)
+    if not numbers:
+        return None
+
+    positive_numbers = [float(number) for number in numbers]
+    return int(positive_numbers[0])
 
 
 def normalize_city(item):
@@ -84,12 +129,30 @@ def matches_mall(item, keyword):
 def matches_platform(item, platform):
     if not platform:
         return True
-    text = f"{item.get('unlock', '')} {item.get('note', '')}"
+
+    platform_field = str(item.get("platform") or "").strip()
+    fallback_text = f"{item.get('unlock', '')} {item.get('note', '')}"
+    normalized_field = re.sub(r"\s+", "", platform_field)
+
+    has_xiaohongshu = "小红书" in normalized_field or "小红书" in fallback_text
+    has_douyin = "抖音" in normalized_field or "抖音" in fallback_text
+
+    is_dual = (
+        "双平台" in normalized_field
+        or (
+            has_xiaohongshu
+            and has_douyin
+            and not any(word in normalized_field for word in ("或者", "或", "二选一"))
+        )
+    )
+
     if platform == "双平台":
-        return "抖音" in text and "小红书" in text
+        return is_dual
     if platform == "小红书":
-        return "小红书" in text or "抖音" not in text
-    return platform in text
+        return has_xiaohongshu
+    if platform == "抖音":
+        return has_douyin
+    return platform in normalized_field
 
 
 def priority_key(item, available, mall_keyword, requested_days):
@@ -97,13 +160,15 @@ def priority_key(item, available, mall_keyword, requested_days):
     unmet_count = 0
     metric_gap = 0
     for label, value in required.items():
-        if value > 0:
+        if value is not None and value > 0:
             gap = max(value - available[label], 0)
             unmet_count += gap > 0
             metric_gap += gap
 
-    unlocked = unmet_count == 0 and any(required.values())
-    needs_unlock_details = not any(required.values())
+    unknown_required = any(value is None for value in required.values())
+    known_required = [value for value in required.values() if value is not None and value > 0]
+    unlocked = bool(known_required) and not unknown_required and unmet_count == 0
+    needs_unlock_details = unknown_required or not known_required
     mall_name = re.sub(r"\s+", "", str(item.get("mall") or "")).lower()
     keyword = re.sub(r"\s+", "", str(mall_keyword or "")).lower()
     exact_mall = 1 if keyword and mall_name == keyword else 0
@@ -550,20 +615,29 @@ if hero_left:
 with hero_right:
     st.markdown('<div class="language-control">', unsafe_allow_html=True)
     language_buttons = st.columns(2)
+
+    def set_language(language_code):
+        st.session_state.language = language_code
+        st.rerun()
+
     if language_buttons[0].button(
         "中",
         key="language_zh",
         use_container_width=True,
         type="primary" if st.session_state.language == "zh" else "secondary",
+        on_click=set_language,
+        args=("zh",),
     ):
-        st.session_state.language = "zh"
+        pass
     if language_buttons[1].button(
         "EN",
         key="language_en",
         use_container_width=True,
         type="primary" if st.session_state.language == "en" else "secondary",
+        on_click=set_language,
+        args=("en",),
     ):
-        st.session_state.language = "en"
+        pass
     st.markdown("</div>", unsafe_allow_html=True)
 language = st.session_state.language
 text = TRANSLATIONS[language]
@@ -574,64 +648,69 @@ if language == "en":
     provinces = sorted(provinces, key=english_location_name)
 
 st.markdown('<div class="filter-shell">', unsafe_allow_html=True)
-row1 = st.columns([1.6, 1.6, 1.6, 1, 1, 1, 1])
-province = row1[0].selectbox(
-    text["province"],
-    [""] + provinces,
-    key="province_filter",
-    on_change=lambda: st.session_state.update(city_filter=""),
-    format_func=lambda value: (
-        text["all_provinces"]
-        if not value
-        else f"{english_location_name(value)} ({value})" if language == "en"
-        else value
-    ),
-)
+with st.form("billboard_filters", clear_on_submit=False):
+    row1 = st.columns([1.6, 1.6, 1.6, 1, 1, 1, 1])
+    province = row1[0].selectbox(
+        text["province"],
+        [""] + provinces,
+        key="province_filter",
+        format_func=lambda value: (
+            text["all_provinces"]
+            if not value
+            else f"{english_location_name(value)} ({value})" if language == "en"
+            else value
+        ),
+    )
 
-province_data = [item for item in data if matches_province(item, province)]
-cities = sorted({normalize_city(item) for item in province_data if normalize_city(item)}, key=lambda value: value)
-if language == "en":
-    cities = sorted(cities, key=english_location_name)
+    province_data = [item for item in data if matches_province(item, province)]
+    cities = sorted({normalize_city(item) for item in province_data if normalize_city(item)}, key=lambda value: value)
+    if language == "en":
+        cities = sorted(cities, key=english_location_name)
 
-city = row1[1].selectbox(
-    text["city"],
-    [""] + cities,
-    key="city_filter",
-    format_func=lambda value: (
-        text["all_cities"]
-        if not value
-        else f"{english_location_name(value)} ({value})" if language == "en"
-        else value
-    ),
-)
-mall_keyword = row1[2].text_input(text["mall"], placeholder=text["mall_placeholder"])
+    city = row1[1].selectbox(
+        text["city"],
+        [""] + cities,
+        key="city_filter",
+        format_func=lambda value: (
+            text["all_cities"]
+            if not value
+            else f"{english_location_name(value)} ({value})" if language == "en"
+            else value
+        ),
+    )
+    mall_keyword = row1[2].text_input(text["mall"], placeholder=text["mall_placeholder"])
 
-platform_options = ["", "小红书", "抖音", "双平台"]
-platform_labels = {
-    "": text["all_platforms"],
-    "小红书": text["xiaohongshu"],
-    "抖音": text["douyin"],
-    "双平台": text["dual"],
-}
-platform = row1[3].selectbox(
-    text["platform"],
-    platform_options,
-    format_func=lambda value: platform_labels[value],
-)
-follow = row1[4].number_input(text["follow"], min_value=0, step=50)
-like = row1[5].number_input(text["like"], min_value=0, step=50)
-collect = row1[6].number_input(text["collect"], min_value=0, step=50)
+    platform_options = ["", "小红书", "抖音", "双平台"]
+    platform_labels = {
+        "": text["all_platforms"],
+        "小红书": text["xiaohongshu"],
+        "抖音": text["douyin"],
+        "双平台": text["dual"],
+    }
+    platform = row1[3].selectbox(
+        text["platform"],
+        platform_options,
+        format_func=lambda value: platform_labels[value],
+    )
+    follow = row1[4].number_input(text["follow"], min_value=0, step=50)
+    like = row1[5].number_input(text["like"], min_value=0, step=50)
+    collect = row1[6].number_input(text["collect"], min_value=0, step=50)
 
-row2 = st.columns([1, 1, 1, 1, 1, 2])
-comment = row2[0].number_input(text["comment"], min_value=0, step=50)
-requested_days = row2[1].number_input(text["days"], min_value=0, max_value=30, step=1)
-analyze = row2[-1].button(text["analyze"])
+    row2 = st.columns([1, 1, 1, 1, 1, 2])
+    comment = row2[0].number_input(text["comment"], min_value=0, step=50)
+    requested_days = row2[1].number_input(text["days"], min_value=0, max_value=30, step=1)
+    analyze = row2[-1].form_submit_button(text["analyze"])
 st.markdown("</div>", unsafe_allow_html=True)
 
 available = {"关注": follow, "点赞": like, "收藏": collect, "评论": comment}
 results = []
 
-for item in data:
+if "analysis_submitted" not in st.session_state:
+    st.session_state.analysis_submitted = False
+if analyze:
+    st.session_state.analysis_submitted = True
+
+for item in data if st.session_state.analysis_submitted else []:
     if not matches_province(item, province):
         continue
     if not matches_city(item, city):
@@ -646,9 +725,9 @@ for item in data:
         f"{text['difference']} {label} {value - available[label]}" if language == "en"
         else f"{label}差{value - available[label]}"
         for label, value in required.items()
-        if value > 0 and available[label] < value
+        if value is not None and value > 0 and available[label] < value
     ]
-    if not any(required.values()):
+    if not any(value is not None and value > 0 for value in required.values()):
         unmet.append(text["need_unlock"])
 
     days = number_value(item.get("days"))
@@ -707,7 +786,7 @@ else:
             else {"关注": "关注", "点赞": "点赞", "收藏": "收藏", "评论": "评论"}
         )
         for label, value in required.items():
-            if value > 0:
+            if value is not None and value > 0:
                 enough = available[label] >= value
                 display_label = metric_labels[label]
                 tags.append(f'<span class="tag {"good" if enough else ""}">{display_label} {value}+ </span>')
