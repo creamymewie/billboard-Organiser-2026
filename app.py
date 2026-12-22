@@ -231,6 +231,15 @@ def english_mall_name(value):
     return f"{english} ({chinese})"
 
 
+def is_image_remark(value):
+    remark = str(value or "").strip().lower()
+    if not remark:
+        return True
+    if remark.startswith(("data:image/", "http://", "https://")):
+        return any(remark.endswith("." + ext) for ext in ("png", "jpg", "jpeg", "gif", "bmp", "webp", "svg"))
+    return bool(re.search(r"\.(?:png|jpe?g|gif|bmp|webp|svg)$", remark))
+
+
 TRANSLATIONS = {
     "zh": {
         "title": "大屏解锁分析器",
@@ -263,6 +272,7 @@ TRANSLATIONS = {
         "days_label": "可上屏",
         "days_unit": "天",
         "screen_info": "大屏信息：",
+        "remarks": "备注：",
         "difference": "差",
         "xiaohongshu": "小红书",
         "douyin": "抖音",
@@ -299,6 +309,7 @@ TRANSLATIONS = {
         "days_label": "Display for",
         "days_unit": " days",
         "screen_info": "Screen details:",
+        "remarks": "Remarks:",
         "difference": "short by",
         "xiaohongshu": "Xiaohongshu",
         "douyin": "Douyin",
@@ -663,22 +674,19 @@ else:
                 tags.append(f'<span class="tag {"good" if enough else ""}">{display_label} {value}+ </span>')
         if not tags:
             tags.append(f'<span class="tag">{text["need_check"]}</span>')
-
-        screen_count = item.get("screenCount")
-        count_text = (
-            f'{text["open_screens"]} {screen_count}{text["blocks"]}'
-            if screen_count
-            else text["screen_count"]
-        )
-        tags.append(
-            f'<span class="tag">{html.escape(count_text)}</span>'
-        )
         days = number_value(item.get("days"))
         if days:
             tags.append(f'<span class="tag">{text["days_label"]} {days}{text["days_unit"]}</span>')
 
         screen = html.escape(str(item.get("screen") or ""), quote=True)
         detail = f'<div class="details"><strong>{text["screen_info"]}</strong>{screen}</div>' if screen else ""
+        remark = str(item.get("note") or "").strip()
+        remark_detail = ""
+        if remark and not is_image_remark(remark):
+            remark_detail = (
+                f'<div class="details"><strong>{text["remarks"]}</strong>'
+                f'{html.escape(remark, quote=True)}</div>'
+            )
         cards.append(
             f"""
             <article class="screen-card {"unlocked" if unlocked else ""}">
@@ -687,6 +695,7 @@ else:
               <h3>{title}</h3>
               <div class="tags">{''.join(tags)}</div>
               {detail}
+              {remark_detail}
             </article>
             """
         )
