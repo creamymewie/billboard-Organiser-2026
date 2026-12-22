@@ -4,6 +4,10 @@ import html
 from pathlib import Path
 
 import streamlit as st
+try:
+    from pypinyin import lazy_pinyin
+except ImportError:
+    lazy_pinyin = None
 
 
 ROOT = Path(__file__).resolve().parent
@@ -85,6 +89,87 @@ def matches_platform(item, platform):
 def requirements(item):
     labels = {"follow": "关注", "like": "点赞", "collect": "收藏", "comment": "评论"}
     return {labels[key]: number_value(item.get(key)) for key in labels}
+
+
+ENGLISH_NAMES = {
+    "北京": "Beijing", "上海": "Shanghai", "天津": "Tianjin", "重庆": "Chongqing",
+    "河北": "Hebei", "山西": "Shanxi", "辽宁": "Liaoning", "吉林": "Jilin",
+    "黑龙江": "Heilongjiang", "江苏": "Jiangsu", "浙江": "Zhejiang", "安徽": "Anhui",
+    "福建": "Fujian", "江西": "Jiangxi", "山东": "Shandong", "河南": "Henan",
+    "湖北": "Hubei", "湖南": "Hunan", "广东": "Guangdong", "广西": "Guangxi",
+    "海南": "Hainan", "四川": "Sichuan", "贵州": "Guizhou", "云南": "Yunnan",
+    "陕西": "Shaanxi", "甘肃": "Gansu", "青海": "Qinghai", "台湾": "Taiwan",
+    "内蒙古": "Inner Mongolia", "西藏": "Tibet", "宁夏": "Ningxia",
+    "新疆": "Xinjiang", "香港": "Hong Kong", "澳门": "Macau",
+    "石家庄": "Shijiazhuang", "唐山": "Tangshan", "秦皇岛": "Qinhuangdao",
+    "邯郸": "Handan", "邢台": "Xingtai", "保定": "Baoding", "张家口": "Zhangjiakou",
+    "承德": "Chengde", "沧州": "Cangzhou", "廊坊": "Langfang", "衡水": "Hengshui",
+    "太原": "Taiyuan", "大同": "Datong", "大连": "Dalian", "沈阳": "Shenyang",
+    "吉林": "Jilin", "长春": "Changchun", "哈尔滨": "Harbin",
+    "南京": "Nanjing", "无锡": "Wuxi", "徐州": "Xuzhou", "常州": "Changzhou",
+    "苏州": "Suzhou", "南通": "Nantong", "连云港": "Lianyungang", "淮安": "Huai'an",
+    "盐城": "Yancheng", "扬州": "Yangzhou", "镇江": "Zhenjiang", "泰州": "Taizhou",
+    "宿迁": "Suqian", "杭州": "Hangzhou", "宁波": "Ningbo", "温州": "Wenzhou",
+    "嘉兴": "Jiaxing", "湖州": "Huzhou", "绍兴": "Shaoxing", "金华": "Jinhua",
+    "衢州": "Quzhou", "舟山": "Zhoushan", "台州": "Taizhou",
+    "合肥": "Hefei", "芜湖": "Wuhu", "蚌埠": "Bengbu", "淮南": "Huainan",
+    "马鞍山": "Ma'anshan", "安庆": "Anqing", "黄山": "Huangshan",
+    "福州": "Fuzhou", "厦门": "Xiamen", "泉州": "Quanzhou", "莆田": "Putian",
+    "南昌": "Nanchang", "九江": "Jiujiang", "赣州": "Ganzhou",
+    "济南": "Jinan", "青岛": "Qingdao", "淄博": "Zibo", "枣庄": "Zaozhuang",
+    "东营": "Dongying", "烟台": "Yantai", "潍坊": "Weifang", "济宁": "Jining",
+    "泰安": "Tai'an", "威海": "Weihai", "日照": "Rizhao", "临沂": "Linyi",
+    "德州": "Dezhou", "聊城": "Liaocheng", "滨州": "Binzhou", "菏泽": "Heze",
+    "郑州": "Zhengzhou", "开封": "Kaifeng", "洛阳": "Luoyang", "平顶山": "Pingdingshan",
+    "安阳": "Anyang", "鹤壁": "Hebi", "新乡": "Xinxiang", "焦作": "Jiaozuo",
+    "濮阳": "Puyang", "许昌": "Xuchang", "漯河": "Luohe", "三门峡": "Sanmenxia",
+    "南阳": "Nanyang", "商丘": "Shangqiu", "信阳": "Xinyang", "周口": "Zhoukou",
+    "驻马店": "Zhumadian", "武汉": "Wuhan", "黄石": "Huangshi", "十堰": "Shiyan",
+    "宜昌": "Yichang", "襄阳": "Xiangyang", "鄂州": "Ezhou", "荆门": "Jingmen",
+    "孝感": "Xiaogan", "荆州": "Jingzhou", "黄冈": "Huanggang", "咸宁": "Xianning",
+    "随州": "Suizhou", "长沙": "Changsha", "株洲": "Zhuzhou", "湘潭": "Xiangtan",
+    "衡阳": "Hengyang", "邵阳": "Shaoyang", "岳阳": "Yueyang", "常德": "Changde",
+    "张家界": "Zhangjiajie", "益阳": "Yiyang", "郴州": "Chenzhou", "永州": "Yongzhou",
+    "怀化": "Huaihua", "娄底": "Loudi", "广州": "Guangzhou", "韶关": "Shaoguan",
+    "深圳": "Shenzhen", "珠海": "Zhuhai", "汕头": "Shantou", "佛山": "Foshan",
+    "江门": "Jiangmen", "湛江": "Zhanjiang", "茂名": "Maoming", "肇庆": "Zhaoqing",
+    "惠州": "Huizhou", "梅州": "Meizhou", "汕尾": "Shanwei", "河源": "Heyuan",
+    "阳江": "Yangjiang", "清远": "Qingyuan", "东莞": "Dongguan", "中山": "Zhongshan",
+    "潮州": "Chaozhou", "揭阳": "Jieyang", "云浮": "Yunfu",
+    "南宁": "Nanning", "柳州": "Liuzhou", "桂林": "Guilin", "梧州": "Wuzhou",
+    "北海": "Beihai", "防城港": "Fangchenggang", "钦州": "Qinzhou", "贵港": "Guigang",
+    "玉林": "Yulin", "百色": "Baise", "贺州": "Hezhou", "河池": "Hechi",
+    "来宾": "Laibin", "崇左": "Chongzuo", "海口": "Haikou", "三亚": "Sanya",
+    "成都": "Chengdu", "自贡": "Zigong", "攀枝花": "Panzhihua", "泸州": "Luzhou",
+    "德阳": "Deyang", "绵阳": "Mianyang", "广元": "Guangyuan", "遂宁": "Suining",
+    "内江": "Neijiang", "乐山": "Leshan", "南充": "Nanchong", "眉山": "Meishan",
+    "宜宾": "Yibin", "广安": "Guang'an", "达州": "Dazhou", "雅安": "Ya'an",
+    "巴中": "Bazhong", "资阳": "Ziyang",
+    "贵阳": "Guiyang", "遵义": "Zunyi", "六盘水": "Liupanshui", "安顺": "Anshun",
+    "昆明": "Kunming", "曲靖": "Qujing", "玉溪": "Yuxi", "保山": "Baoshan",
+    "昭通": "Zhaotong", "丽江": "Lijiang", "西安": "Xi'an", "铜川": "Tongchuan",
+    "宝鸡": "Baoji", "咸阳": "Xianyang", "渭南": "Weinan", "延安": "Yan'an",
+    "汉中": "Hanzhong", "榆林": "Yulin", "安康": "Ankang", "商洛": "Shangluo",
+    "兰州": "Lanzhou", "金昌": "Jinchang", "白银": "Baiyin", "天水": "Tianshui",
+    "西宁": "Xining", "银川": "Yinchuan", "乌鲁木齐": "Urumqi", "拉萨": "Lhasa",
+}
+
+
+def english_location_name(value):
+    text = str(value or "").strip()
+    if not text:
+        return ""
+
+    for suffix in ("壮族自治区", "回族自治区", "维吾尔自治区", "特别行政区", "自治区", "省", "市"):
+        if text.endswith(suffix):
+            text = text[:-len(suffix)]
+            break
+
+    if text in ENGLISH_NAMES:
+        return ENGLISH_NAMES[text]
+    if lazy_pinyin:
+        return " ".join(part.title() for part in lazy_pinyin(text))
+    return text
 
 
 TRANSLATIONS = {
@@ -379,10 +464,21 @@ text = TRANSLATIONS[language]
 
 data = load_data()
 cities = sorted({normalize_city(item) for item in data if normalize_city(item)}, key=lambda value: value)
+if language == "en":
+    cities = sorted(cities, key=english_location_name)
 
 st.markdown('<div class="filter-shell">', unsafe_allow_html=True)
 row1 = st.columns([2, 2, 1, 1, 1, 1])
-city = row1[0].selectbox(text["city"], [""] + cities, format_func=lambda value: value or text["all_cities"])
+city = row1[0].selectbox(
+    text["city"],
+    [""] + cities,
+    format_func=lambda value: (
+        text["all_cities"]
+        if not value
+        else f"{english_location_name(value)} ({value})" if language == "en"
+        else value
+    ),
+)
 mall_keyword = row1[1].text_input(text["mall"], placeholder=text["mall_placeholder"])
 
 platform_options = ["", "小红书", "抖音", "双平台"]
@@ -442,7 +538,7 @@ st.markdown(
     <div class="summary-card">
       <div class="summary-item"><span>{text["candidate"]}</span><strong>{len(results)}</strong></div>
       <div class="summary-item"><span>{text["unlock"]}</span><strong>{unlock_count}</strong></div>
-      <div class="summary-item"><span>{text["current_city"]}</span><strong>{html.escape(city or text["all"])}</strong></div>
+      <div class="summary-item"><span>{text["current_city"]}</span><strong>{html.escape(english_location_name(city) if language == "en" and city else city or text["all"])}</strong></div>
     </div>
     <div class="hero" style="margin-bottom:14px"><h2 style="margin:0;font-size:20px">{text["recommend"]}</h2></div>
     """,
@@ -453,7 +549,18 @@ if not results:
 else:
     cards = []
     for unlocked, item, unmet in results:
-        location = html.escape(" · ".join(filter(None, (item.get("province"), item.get("city")))))
+        location_parts = (
+            (
+                english_location_name(item.get("province")),
+                english_location_name(item.get("city")),
+            )
+            if language == "en"
+            else (
+                str(item.get("province") or ""),
+                str(item.get("city") or ""),
+            )
+        )
+        location = html.escape(" · ".join(dict.fromkeys(filter(None, location_parts))))
         title = html.escape(str(item.get("mall", "")))
         badge = f'<span class="badge">{text["unlock"]}</span>' if unlocked else ""
 
