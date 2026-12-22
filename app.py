@@ -352,18 +352,18 @@ st.markdown(
     """
     <style>
     :root {
-      --ink:#17151f;
-      --muted:#777283;
-      --line:#e8e5ef;
-      --purple:#7357d9;
-      --purple-dark:#5d43bc;
-      --green:#2c9d78;
-      --green-soft:#eaf7f1;
+      --ink:#1f2937;
+      --muted:#6b7280;
+      --line:#dde3ea;
+      --blue:#2563eb;
+      --blue-dark:#1d4ed8;
+      --blue-soft:#eff6ff;
+      --gray-soft:#f3f4f6;
     }
     [data-testid="stAppViewContainer"] {
       background:
-        radial-gradient(circle at 85% 5%, rgba(115,87,217,.10), transparent 24rem),
-        linear-gradient(180deg,#faf9fd 0,#f4f2f8 100%);
+        radial-gradient(circle at 85% 5%, rgba(37,99,235,.06), transparent 24rem),
+        linear-gradient(180deg,#ffffff 0,#f3f4f6 100%);
     }
     [data-testid="stHeader"] { background:transparent; }
     [data-testid="stToolbar"] { right:0; }
@@ -413,14 +413,14 @@ st.markdown(
       font-weight:700;
     }
     .language-control .stButton > button[kind="primary"] {
-      border-color:rgba(115,87,217,.22);
-      background:rgba(115,87,217,.10);
-      color:var(--purple-dark);
+      border-color:rgba(37,99,235,.25);
+      background:var(--blue-soft);
+      color:var(--blue-dark);
     }
     .language-control .stButton > button:hover {
-      border-color:rgba(115,87,217,.35);
-      background:rgba(115,87,217,.12);
-      color:var(--purple-dark);
+      border-color:rgba(37,99,235,.40);
+      background:#e8f0fe;
+      color:var(--blue-dark);
       transform:none;
     }
     .language-control [data-testid="stRadio"] > div {
@@ -429,10 +429,10 @@ st.markdown(
     }
     .filter-shell {
       padding:20px;
-      border:1px solid rgba(232,229,239,.85);
+      border:1px solid var(--line);
       border-radius:18px;
       background:rgba(255,255,255,.92);
-      box-shadow:0 14px 34px rgba(58,48,91,.08);
+      box-shadow:0 14px 34px rgba(31,41,55,.08);
       margin-bottom:18px;
     }
     [data-testid="stWidgetLabel"] {
@@ -450,12 +450,12 @@ st.markdown(
       width:100%;
       border:0;
       border-radius:11px;
-      background:var(--purple);
+      background:var(--blue);
       color:#fff;
       font-weight:800;
     }
     .stButton > button:hover {
-      background:var(--purple-dark);
+      background:var(--blue-dark);
       border:0;
       color:#fff;
     }
@@ -489,16 +489,16 @@ st.markdown(
       border-radius:16px;
       background:#fff;
       padding:20px;
-      box-shadow:0 8px 22px rgba(58,48,91,.05);
+      box-shadow:0 8px 22px rgba(31,41,55,.05);
     }
-    .screen-card.unlocked { border-left:4px solid var(--green); }
-    .location { color:var(--purple); font-size:12px; font-weight:800; margin-bottom:6px; }
+    .screen-card.unlocked { border-left:4px solid var(--blue); }
+    .location { color:var(--blue); font-size:12px; font-weight:800; margin-bottom:6px; }
     .screen-card h3 { margin:0; font-size:18px; line-height:1.35; color:var(--ink); }
     .badge {
       float:right;
       border-radius:999px;
-      background:var(--green-soft);
-      color:var(--green);
+      background:var(--blue-soft);
+      color:var(--blue);
       padding:7px 10px;
       font-size:12px;
       font-weight:800;
@@ -506,12 +506,12 @@ st.markdown(
     .tags { display:flex; flex-wrap:wrap; gap:7px; margin:14px 0; }
     .tag {
       border-radius:7px;
-      background:#f5f3f8;
-      color:#686274;
+      background:var(--gray-soft);
+      color:#4b5563;
       padding:6px 8px;
       font-size:12px;
     }
-    .tag.good { background:var(--green-soft); color:var(--green); }
+    .tag.good { background:var(--blue-soft); color:var(--blue-dark); }
     .details {
       padding-top:14px;
       border-top:1px solid var(--line);
