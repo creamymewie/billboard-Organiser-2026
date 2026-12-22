@@ -178,6 +178,59 @@ def english_location_name(value):
     return text
 
 
+MALL_WORD_NAMES = {
+    "万达": "Wanda",
+    "合生汇": "Joy City",
+    "大悦城": "Doyu City",
+    "吾悦": "Myriad",
+    "宝龙": "Powerlong",
+    "万象": "Mix",
+    "万象城": "The Mixc",
+    "印象": "The Impression",
+    "天街": "The Shopping Park",
+    "商场": "Shopping Mall",
+    "购物中心": "Shopping Center",
+    "广场": "Plaza",
+    "购物广场": "Shopping Plaza",
+    "商业广场": "Commercial Plaza",
+    "百货": "Department Store",
+    "购物城": "Shopping City",
+    "中心": "Center",
+    "天地": "World",
+    "国际": "International",
+    "免税": "Duty Free",
+    "奥特莱斯": "Outlets",
+}
+
+
+def english_mall_name(value):
+    chinese = str(value or "").strip()
+    if not chinese:
+        return ""
+
+    english = chinese
+    for chinese_word in sorted(MALL_WORD_NAMES, key=len, reverse=True):
+        english = english.replace(chinese_word, MALL_WORD_NAMES[chinese_word])
+
+    if lazy_pinyin and re.search(r"[\u4e00-\u9fff]", english):
+        english_parts = []
+        index = 0
+        for match in re.finditer(r"[\u4e00-\u9fff]+", english):
+            english_parts.append(english[index:match.start()])
+            english_parts.append("".join(part.title() for part in lazy_pinyin(match.group(0))))
+            index = match.end()
+        english_parts.append(english[index:])
+        english = "".join(english_parts)
+
+    english = re.sub(r"\s+", " ", english).strip()
+    english = re.sub(r"([A-Za-z])([\u4e00-\u9fff])", r"\1 \2", english)
+    english = re.sub(r"([\u4e00-\u9fff])([A-Za-z])", r"\1 \2", english)
+    english = re.sub(r"([a-z])([A-Z])", r"\1 \2", english)
+    english = re.sub(r"([A-Z]{2,})([A-Z][a-z])", r"\1 \2", english)
+    english = re.sub(r"\s+", " ", english).strip()
+    return f"{english} ({chinese})"
+
+
 TRANSLATIONS = {
     "zh": {
         "title": "大屏解锁分析器",
@@ -216,7 +269,7 @@ TRANSLATIONS = {
         "dual": "双平台",
     },
     "en": {
-        "title": "Digital Billboard Finder",
+        "title": "Billboard Organizer",
         "subtitle": "Enter a city and available metrics to find suitable mall billboards.",
         "province": "Province",
         "all_provinces": "All provinces",
@@ -253,7 +306,7 @@ TRANSLATIONS = {
     },
 }
 
-st.set_page_config(page_title="大屏解锁分析器 / Digital Billboard Finder", layout="wide")
+st.set_page_config(page_title="大屏解锁分析器 / Billboard Organizer", layout="wide")
 st.markdown(
     """
     <style>
@@ -592,7 +645,8 @@ else:
             )
         )
         location = html.escape(" · ".join(dict.fromkeys(filter(None, location_parts))))
-        title = html.escape(str(item.get("mall", "")))
+        mall_name = str(item.get("mall", "")).strip()
+        title = html.escape(english_mall_name(mall_name) if language == "en" and mall_name else mall_name)
         badge = f'<span class="badge">{text["unlock"]}</span>' if unlocked else ""
 
         required = requirements(item)
