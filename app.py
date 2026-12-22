@@ -92,6 +92,36 @@ def matches_platform(item, platform):
     return platform in text
 
 
+def priority_key(item, available, mall_keyword, requested_days):
+    required = requirements(item)
+    unmet_count = 0
+    metric_gap = 0
+    for label, value in required.items():
+        if value > 0:
+            gap = max(value - available[label], 0)
+            unmet_count += gap > 0
+            metric_gap += gap
+
+    unlocked = unmet_count == 0 and any(required.values())
+    mall_name = re.sub(r"\s+", "", str(item.get("mall") or "")).lower()
+    keyword = re.sub(r"\s+", "", str(mall_keyword or "")).lower()
+    exact_mall = 1 if keyword and mall_name == keyword else 0
+
+    days = number_value(item.get("days"))
+    day_gap = abs(days - requested_days) if requested_days and days else 10_000
+    has_screen_info = 1 if str(item.get("screen") or "").strip() else 0
+
+    return (
+        0 if unlocked else 1,
+        unmet_count,
+        metric_gap,
+        -exact_mall,
+        -has_screen_info,
+        day_gap,
+        str(item.get("mall") or ""),
+    )
+
+
 def requirements(item):
     labels = {"follow": "关注", "like": "点赞", "collect": "收藏", "comment": "评论"}
     return {labels[key]: number_value(item.get(key)) for key in labels}
@@ -625,7 +655,14 @@ for item in data:
 
     results.append((not unmet, item, unmet))
 
-results.sort(key=lambda result: (not result[0], result[1].get("mall", "")))
+results.sort(
+    key=lambda result: priority_key(
+        result[1],
+        available,
+        mall_keyword,
+        requested_days,
+    )
+)
 unlock_count = sum(unlocked for unlocked, _, _ in results)
 
 st.markdown(
