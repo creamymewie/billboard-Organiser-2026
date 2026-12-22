@@ -362,8 +362,8 @@ st.markdown(
     }
     [data-testid="stAppViewContainer"] {
       background:
-        radial-gradient(circle at 85% 5%, rgba(37,99,235,.06), transparent 24rem),
-        linear-gradient(180deg,#ffffff 0,#f3f4f6 100%);
+        radial-gradient(circle at 85% 5%, rgba(37,99,235,.05), transparent 24rem),
+        linear-gradient(180deg,#f8fbff 0,#edf5ff 100%);
     }
     [data-testid="stHeader"] { background:transparent; }
     [data-testid="stToolbar"] { right:0; }
