@@ -337,6 +337,38 @@ def is_image_remark(value):
     return bool(re.search(r"\.(?:png|jpe?g|gif|bmp|webp|svg)$", remark))
 
 
+def display_platform_name(value, language):
+    platform = str(value or "").strip()
+    if not platform:
+        return ""
+    if language != "en":
+        return platform
+
+    platform_names = {
+        "小红书": "Xiaohongshu",
+        "抖音": "Douyin",
+        "双平台": "Dual platforms",
+        "小红书+抖音": "Xiaohongshu + Douyin",
+        "微信视频号": "WeChat Channels",
+        "视频号": "WeChat Channels",
+        "公众号": "WeChat Official Account",
+    }
+    if platform in platform_names:
+        return platform_names[platform]
+
+    result = platform
+    for chinese, english in (
+        ("小红书", "Xiaohongshu"),
+        ("抖音", "Douyin"),
+        ("双平台", "Dual platforms"),
+        ("微信视频号", "WeChat Channels"),
+        ("视频号", "WeChat Channels"),
+        ("公众号", "WeChat Official Account"),
+    ):
+        result = result.replace(chinese, english)
+    return result
+
+
 TRANSLATIONS = {
     "zh": {
         "title": "大屏解锁分析器",
@@ -809,6 +841,10 @@ else:
 
         required = requirements(item)
         tags = []
+        platform_name = display_platform_name(item.get("platform"), language)
+        if platform_name:
+            platform_label = "Platform" if language == "en" else "平台"
+            tags.append(f'<span class="tag">{html.escape(platform_label)}：{html.escape(platform_name)}</span>')
         metric_labels = (
             {"关注": "Followers", "点赞": "Likes", "收藏": "Saves", "评论": "Comments"}
             if language == "en"
