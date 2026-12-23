@@ -709,8 +709,37 @@ if "analysis_submitted" not in st.session_state:
     st.session_state.analysis_submitted = False
 if analyze:
     st.session_state.analysis_submitted = True
+    st.session_state.applied_filters = {
+        "province": province,
+        "city": city,
+        "mall_keyword": mall_keyword,
+        "platform": platform,
+        "follow": follow,
+        "like": like,
+        "collect": collect,
+        "comment": comment,
+        "requested_days": requested_days,
+    }
 
-for item in data if st.session_state.analysis_submitted else []:
+applied = st.session_state.get("applied_filters")
+if st.session_state.analysis_submitted and applied:
+    province = applied["province"]
+    city = applied["city"]
+    mall_keyword = applied["mall_keyword"]
+    platform = applied["platform"]
+    follow = applied["follow"]
+    like = applied["like"]
+    collect = applied["collect"]
+    comment = applied["comment"]
+    requested_days = applied["requested_days"]
+else:
+    province = ""
+    city = ""
+    mall_keyword = ""
+    platform = ""
+    follow = like = collect = comment = requested_days = 0
+
+for item in data:
     if not matches_province(item, province):
         continue
     if not matches_city(item, city):
